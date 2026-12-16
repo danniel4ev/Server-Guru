@@ -1,0 +1,51 @@
+#!/usr/bin/expect -f
+# Drives the setup wizard like a person would. Args: new-port
+set port [lindex $argv 0]
+set timeout 900
+set env(TERM) xterm-256color
+set pub [exec cat /root/client_key.pub]
+proc login {port} {
+  set i 0
+  while {$i < 10} { if {![catch {exec ssh -p $port -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -i /root/client_key deploy@127.0.0.1 "echo 'Test-Pass-9931' | sudo -S -p '' whoami 2>/dev/null"} out]} { if {$out eq "root"} { send_user "\n<<login on $port: $out>>\n"; after 500; return } }; after 500; incr i }
+  send_user "\nLOGIN FAILED: $out\n"; exit 9
+}
+spawn bash /root/server-guru.sh setup
+expect_after { timeout { send_user "\nTIMEOUT\n"; exit 8 } eof { send_user "\nEOF\n"; exit 7 } }
+expect "recovery console, and can you open it?" { send "y\r" }
+expect "in Iran? (yes/no)" { send "maybe\r" }
+expect "Answer yes or no."
+expect "in Iran? (yes/no)" { send "\r" }
+expect "Admin username" { send "root\r" }
+expect "Not root."
+expect "Admin username" { send "deploy\r" }
+expect "SSH port" { send "22222222\r" }
+expect "Use a free port"
+expect "SSH port" { send "$port\r" }
+expect "Short name" { send "testvps\r" }
+expect "Public IP or DNS" { send "203.0.113.9\r" }
+expect "Server hostname" { send "guru-box\r" }
+expect "Timezone \\\[" { send "Europe/Berlin\r" }
+expect "PUBLIC SSH key" { send "not a key\r" }
+expect "Paste one public key"
+expect "PUBLIC SSH key" { send "$pub\r" }
+expect "use Docker without sudo" { send "y\r" }
+expect "Install rclone" { send "n\r" }
+expect "Upgrade all installed" { send "y\r" }
+expect "Record metrics" { send "y\r" }
+expect "Docker packages from" { send "ubuntu\r" }
+expect "Go ahead?" { send "y\r" }
+expect -re "\[Pp\]assword:" { send "Test-Pass-9931\r" }
+expect -re "\[Pp\]assword:" { send "Test-Pass-9931\r" }
+expect "Ready to change SSH?" { send "y\r" }
+expect "Check 1 of 2"
+login $port
+expect "Type VERIFIED" { send "VERIFIED\r" }
+expect "confirmed in the system journal"
+expect "Check 2 of 2"
+login $port
+expect "Type VERIFIED" { send "VERIFIED\r" }
+expect "SSH change committed"
+expect "Reboot now?" { send "n\r" }
+expect eof
+lassign [wait] a b c code
+exit $code

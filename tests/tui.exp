@@ -1,0 +1,14 @@
+#!/usr/bin/expect -f
+# Walks the dashboard views and the menu with real key presses.
+set timeout 25; set env(TERM) xterm-256color
+expect_after { timeout { send_user "\nTIMEOUT\n"; exit 8 } }
+spawn bash -c "stty rows 40 cols 120; exec bash /root/server-guru.sh dashboard --interval 1"
+expect "Overview"; expect "CPU"; expect "Top processes"
+send "2"; expect "tasks, sorted by CPU"; send "s"; expect "sorted by memory"
+send "3"; expect "Containers"; send "4"; expect "Firewall active"; send "5"; expect "Watched services"; send "6"; expect "Journal"
+send "\033\[C"; expect "Needs attention"; send "p"; expect "paused"; send "p"; send "+"; expect "refresh 2s"; send "q"; expect -ex "\033\[?1049l"; expect eof
+lassign [wait] a b c code; if {$code} { exit $code }
+spawn bash -c "stty rows 24 cols 80; exec bash /root/server-guru.sh"
+expect "Live dashboard"; send "9"; send "k"; send "j"; send "\r"; expect "Websites and HTTPS"; expect "Nginx status and sites"; send "\r"; expect "Configuration is valid"; expect "Press any key"; send "x"; expect "Nginx status and sites"
+send "q"; expect "Live dashboard"; send "q"; expect eof
+lassign [wait] a b c code; exit $code

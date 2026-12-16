@@ -1,0 +1,20 @@
+#!/usr/bin/expect -f
+# Drives one SSH transaction. Args: mode port user guru-args...
+# modes: verify (log in and confirm) | decline | nologin (confirm without logging in) | hang (leave it pending)
+set mode [lindex $argv 0]; set port [lindex $argv 1]; set user [lindex $argv 2]; set timeout 60
+proc login {port user} {
+  for {set i 0} {$i<10} {incr i} { if {![catch {exec ssh -p $port -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -i /root/client_key $user@127.0.0.1 true} out]} { after 500; return }; after 500 }
+  send_user "LOGIN FAILED: $out\n"; exit 9
+}
+spawn bash /root/server-guru.sh --yes {*}[lrange $argv 3 end]
+expect_after { timeout { send_user "\nTIMEOUT\n"; exit 8 } }
+if {$mode eq "hang"} { expect "Type VERIFIED"; exec kill -9 [exp_pid]; exit 0 }
+while 1 { expect {
+  "Type VERIFIED" {
+    if {$mode eq "verify"} { login $port $user; send "VERIFIED\r" }
+    if {$mode eq "decline"} { send "no\r" }
+    if {$mode eq "nologin"} { send "VERIFIED\r" }
+  }
+  "Type FORCE" { send "\r" }
+  eof break } }
+lassign [wait] a b c code; exit $code

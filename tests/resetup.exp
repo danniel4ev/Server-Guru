@@ -1,0 +1,23 @@
+#!/usr/bin/expect -f
+# Runs setup on a configured server, accepting the detected values.
+set timeout 300; spawn bash /root/server-guru.sh setup
+expect_after { timeout { send_user "\nTIMEOUT\n"; exit 8 } }
+expect "Nginx is already installed"
+expect "recovery console" { send "y\r" }
+expect "in Iran?" { send "\r" }
+expect "Admin username \\\[deploy\\\]" { send "\r" }
+expect "SSH port \\\[50022\\\]" { send "\r" }
+expect "Short name" { send "\r" }
+expect "Public IP" { send "\r" }
+expect "Server hostname" { send "\r" }
+expect "Timezone" { send "\r" }
+expect "PUBLIC SSH key" { send "\r" }
+expect "Install rclone" { send "n\r" }
+expect "Upgrade all" { send "n\r" }
+expect "Record metrics" { send "n\r" }
+expect "keep existing"
+expect "Go ahead?" { send "y\r" }
+expect "SSH already matches"
+expect "Setup complete"
+expect "Reboot now?" { send "n\r" }
+expect eof; lassign [wait] a b c code; exit $code
